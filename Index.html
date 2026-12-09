@@ -1,0 +1,127 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Edu Planner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f6fa;color:#25283b}
+.app{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#fff;padding:28px 18px;border-right:1px solid #eee}
+.logo{font-size:23px;font-weight:bold;color:#635bdb;margin-bottom:38px}
+.menu button{display:block;width:100%;padding:13px;margin:5px 0;border:0;background:none;text-align:left;border-radius:9px;color:#65677a;cursor:pointer;font-size:15px}
+.menu button.active,.menu button:hover{background:#eeedff;color:#635bdb}
+main{flex:1;padding:35px;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;gap:12px}
+h1{font-size:27px}
+.sub{color:#85869a;margin-top:7px}
+.add{background:#635bdb;color:white;border:0;padding:12px 18px;border-radius:9px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:25px}
+.stat,.panel,.task{background:white;padding:20px;border-radius:13px;border:1px solid #eee}
+.stat p{color:#85869a;font-size:14px}
+.stat strong{font-size:27px;display:block;margin-top:10px}
+.panel{margin-bottom:20px}
+.panel h2{font-size:18px;margin-bottom:16px}
+form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font:inherit}
+textarea{grid-column:1/-1;resize:vertical}
+form button{grid-column:1/-1}
+.task{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
+.task h3{font-size:16px;margin-bottom:6px}
+.task p{font-size:13px;color:#85869a}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions button{padding:8px;border:0;border-radius:7px;cursor:pointer;background:#eeedff;color:#635bdb}
+.actions .delete{background:#ffecec;color:#d44}
+.done h3{text-decoration:line-through;color:#999}
+.tag{font-size:12px;color:#635bdb;margin-top:7px}
+.empty{color:#888;text-align:center;padding:25px}
+@media(max-width:700px){
+.app{display:block}.sidebar{width:100%;padding:15px}.logo{margin-bottom:12px}
+.menu{display:flex;overflow:auto}.menu button{min-width:max-content;width:auto}
+main{padding:18px}.stats{grid-template-columns:1fr}
+header{align-items:flex-start;flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="logo">✦ Edu Planner</div>
+<nav class="menu">
+<button class="active" onclick="show('Inicio',this)">⌂ Inicio</button>
+<button onclick="show('Actividades',this)">▤ Actividades</button>
+<button onclick="show('Calendario',this)">▦ Calendario</button>
+<button onclick="show('Pendientes',this)">◷ Pendientes</button>
+<button onclick="show('Completadas',this)">✓ Completadas</button>
+</nav>
+</aside>
+<main>
+<header>
+<div><h1 id="heading">Inicio</h1><p class="sub">Organiza tus actividades escolares.</p></div>
+<button class="add" onclick="show('Actividades',document.querySelectorAll('.menu button')[1])">+ Nueva actividad</button>
+</header>
+<section class="stats">
+<div class="stat"><p>Total de actividades</p><strong id="total">0</strong></div>
+<div class="stat"><p>Pendientes</p><strong id="pending">0</strong></div>
+<div class="stat"><p>Completadas</p><strong id="completed">0</strong></div>
+</section>
+<section class="panel" id="formPanel" hidden>
+<h2>Nueva actividad</h2>
+<form id="taskForm">
+<input id="title" placeholder="Nombre de la tarea" required>
+<input id="course" placeholder="Curso" required>
+<input id="date" type="date" required>
+<select id="priority"><option>Normal</option><option>Alta</option><option>Baja</option></select>
+<textarea id="description" placeholder="Descripción (opcional)"></textarea>
+<button class="add" type="submit">Guardar actividad</button>
+</form>
+</section>
+<section class="panel">
+<h2 id="listTitle">Mis actividades</h2>
+<div id="tasks"></div>
+</section>
+</main>
+</div>
+<script>
+let tasks=JSON.parse(localStorage.getItem('eduTasks')||'[]');
+let current='Inicio';
+function save(){localStorage.setItem('eduTasks',JSON.stringify(tasks));render()}
+function show(page,button){
+current=page;
+document.getElementById('heading').textContent=page;
+document.getElementById('formPanel').hidden=page!=='Actividades';
+document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));
+if(button)button.classList.add('active');
+render();
+}
+document.getElementById('taskForm').addEventListener('submit',e=>{
+e.preventDefault();
+tasks.push({id:Date.now(),title:title.value,course:course.value,date:date.value,priority:priority.value,description:description.value,done:false});
+e.target.reset();save();
+});
+function finish(id){tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);save()}
+function removeTask(id){if(confirm('¿Eliminar esta actividad?')){tasks=tasks.filter(t=>t.id!==id);save()}}
+function render(){
+document.getElementById('total').textContent=tasks.length;
+document.getElementById('pending').textContent=tasks.filter(t=>!t.done).length;
+document.getElementById('completed').textContent=tasks.filter(t=>t.done).length;
+let list=tasks;
+if(current==='Pendientes')list=tasks.filter(t=>!t.done);
+if(current==='Completadas')list=tasks.filter(t=>t.done);
+if(current==='Calendario')list=[...tasks].sort((a,b)=>a.date.localeCompare(b.date));
+document.getElementById('listTitle').textContent=current==='Calendario'?'Actividades por fecha':'Mis actividades';
+const container=document.getElementById('tasks');
+if(!list.length){container.innerHTML='<div class="empty">No hay actividades para mostrar.</div>';return}
+container.innerHTML=list.map(t=>`
+<div class="task ${t.done?'done':''}">
+<div><h3>${escapeHTML(t.title)}</h3><p>${escapeHTML(t.course)} · ${t.date}</p><div class="tag">Prioridad: ${escapeHTML(t.priority)}</div></div>
+<div class="actions"><button onclick="finish(${t.id})">${t.done?'Deshacer':'Completar'}</button><button class="delete" onclick="removeTask(${t.id})">Eliminar</button></div>
+</div>`).join('');
+}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+render();
+</script>
+</body>
+</html>
