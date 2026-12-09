@@ -3,45 +3,50 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Edu Planner</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f5f6fa;color:#25283b}
 .app{display:flex;min-height:100vh}
-.sidebar{width:235px;background:#fff;padding:28px 18px;border-right:1px solid #eee}
-.logo{font-size:23px;font-weight:bold;color:#635bdb;margin-bottom:38px}
-.menu button{display:block;width:100%;padding:13px;margin:5px 0;border:0;background:none;text-align:left;border-radius:9px;color:#65677a;cursor:pointer;font-size:15px}
+.sidebar{width:235px;background:white;padding:25px 18px;border-right:1px solid #eee}
+.logo{font-size:23px;font-weight:bold;color:#635bdb;margin-bottom:30px}
+.menu button{display:block;width:100%;padding:13px;margin:5px 0;border:0;background:none;text-align:left;border-radius:9px;color:#65677a;cursor:pointer}
 .menu button.active,.menu button:hover{background:#eeedff;color:#635bdb}
-main{flex:1;padding:35px;min-width:0}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;gap:12px}
+main{flex:1;padding:30px;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:25px}
 h1{font-size:27px}
 .sub{color:#85869a;margin-top:7px}
-.add{background:#635bdb;color:white;border:0;padding:12px 18px;border-radius:9px;cursor:pointer}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:25px}
-.stat,.panel,.task{background:white;padding:20px;border-radius:13px;border:1px solid #eee}
+button{cursor:pointer}
+.primary{background:#635bdb;color:white;border:0;padding:12px 17px;border-radius:9px}
+.tools{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:20px}
+.secondary{background:white;border:1px solid #ddd;padding:10px 13px;border-radius:8px;color:#444}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.stat,.panel,.task{background:white;padding:19px;border-radius:13px;border:1px solid #eee}
 .stat p{color:#85869a;font-size:14px}
-.stat strong{font-size:27px;display:block;margin-top:10px}
+.stat strong{font-size:27px;display:block;margin-top:9px}
 .panel{margin-bottom:20px}
-.panel h2{font-size:18px;margin-bottom:16px}
+.panel h2{font-size:18px;margin-bottom:15px}
 form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font:inherit}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font:inherit;background:white}
 textarea{grid-column:1/-1;resize:vertical}
 form button{grid-column:1/-1}
-.task{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
+.task{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 .task h3{font-size:16px;margin-bottom:6px}
 .task p{font-size:13px;color:#85869a}
 .actions{display:flex;gap:7px;flex-wrap:wrap}
-.actions button{padding:8px;border:0;border-radius:7px;cursor:pointer;background:#eeedff;color:#635bdb}
+.actions button{padding:8px;border:0;border-radius:7px;background:#eeedff;color:#635bdb}
 .actions .delete{background:#ffecec;color:#d44}
 .done h3{text-decoration:line-through;color:#999}
 .tag{font-size:12px;color:#635bdb;margin-top:7px}
-.empty{color:#888;text-align:center;padding:25px}
+.empty{text-align:center;color:#888;padding:25px}
+[hidden]{display:none!important}
 @media(max-width:700px){
-.app{display:block}.sidebar{width:100%;padding:15px}.logo{margin-bottom:12px}
-.menu{display:flex;overflow:auto}.menu button{min-width:max-content;width:auto}
-main{padding:18px}.stats{grid-template-columns:1fr}
-header{align-items:flex-start;flex-direction:column}
+.app{display:block}.sidebar{width:100%;padding:15px}
+.logo{margin-bottom:12px}.menu{display:flex;overflow:auto}
+.menu button{min-width:max-content;width:auto}
+main{padding:16px}header{align-items:flex-start;flex-direction:column}
+.stats{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -57,70 +62,230 @@ header{align-items:flex-start;flex-direction:column}
 <button onclick="show('Completadas',this)">✓ Completadas</button>
 </nav>
 </aside>
+
 <main>
 <header>
-<div><h1 id="heading">Inicio</h1><p class="sub">Organiza tus actividades escolares.</p></div>
-<button class="add" onclick="show('Actividades',document.querySelectorAll('.menu button')[1])">+ Nueva actividad</button>
+<div>
+<h1 id="heading">Inicio</h1>
+<p class="sub">Organiza tus actividades escolares.</p>
+</div>
+<button class="primary" onclick="show('Actividades',document.querySelectorAll('.menu button')[1])">+ Nueva actividad</button>
 </header>
+
+<div class="tools">
+<button class="secondary" onclick="exportCSV()">↓ Exportar actividades</button>
+<button class="secondary" onclick="document.getElementById('fileInput').click()">↑ Importar actividades</button>
+<input id="fileInput" type="file" accept=".csv,text/csv" hidden onchange="importCSV(event)">
+</div>
+
 <section class="stats">
 <div class="stat"><p>Total de actividades</p><strong id="total">0</strong></div>
 <div class="stat"><p>Pendientes</p><strong id="pending">0</strong></div>
 <div class="stat"><p>Completadas</p><strong id="completed">0</strong></div>
 </section>
+
 <section class="panel" id="formPanel" hidden>
-<h2>Nueva actividad</h2>
+<h2 id="formTitle">Nueva actividad</h2>
 <form id="taskForm">
-<input id="title" placeholder="Nombre de la tarea" required>
+<input id="taskTitle" placeholder="Nombre de la tarea" required>
 <input id="course" placeholder="Curso" required>
 <input id="date" type="date" required>
-<select id="priority"><option>Normal</option><option>Alta</option><option>Baja</option></select>
+<select id="priority">
+<option>Normal</option><option>Alta</option><option>Baja</option>
+</select>
 <textarea id="description" placeholder="Descripción (opcional)"></textarea>
-<button class="add" type="submit">Guardar actividad</button>
+<button class="primary" id="saveButton" type="submit">Guardar actividad</button>
+<button class="secondary" type="button" onclick="cancelEdit()">Cancelar</button>
 </form>
 </section>
+
 <section class="panel">
 <h2 id="listTitle">Mis actividades</h2>
 <div id="tasks"></div>
 </section>
 </main>
 </div>
+
 <script>
 let tasks=JSON.parse(localStorage.getItem('eduTasks')||'[]');
 let current='Inicio';
-function save(){localStorage.setItem('eduTasks',JSON.stringify(tasks));render()}
+let editingId=null;
+
+function save(){
+localStorage.setItem('eduTasks',JSON.stringify(tasks));
+render();
+}
+
 function show(page,button){
 current=page;
 document.getElementById('heading').textContent=page;
-document.getElementById('formPanel').hidden=page!=='Actividades';
+document.getElementById('formPanel').hidden=true;
 document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));
 if(button)button.classList.add('active');
 render();
 }
+
 document.getElementById('taskForm').addEventListener('submit',e=>{
 e.preventDefault();
-tasks.push({id:Date.now(),title:title.value,course:course.value,date:date.value,priority:priority.value,description:description.value,done:false});
-e.target.reset();save();
+const data={
+title:document.getElementById('taskTitle').value.trim(),
+course:document.getElementById('course').value.trim(),
+date:document.getElementById('date').value,
+priority:document.getElementById('priority').value,
+description:document.getElementById('description').value.trim()
+};
+if(editingId!==null){
+tasks=tasks.map(t=>t.id===editingId?{...t,...data}:t);
+}else{
+tasks.push({id:Date.now(),...data,done:false});
+}
+cancelEdit();
+save();
 });
-function finish(id){tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);save()}
-function removeTask(id){if(confirm('¿Eliminar esta actividad?')){tasks=tasks.filter(t=>t.id!==id);save()}}
+
+function editTask(id){
+const t=tasks.find(x=>x.id===id);
+if(!t)return;
+editingId=id;
+document.getElementById('taskTitle').value=t.title;
+document.getElementById('course').value=t.course;
+document.getElementById('date').value=t.date;
+document.getElementById('priority').value=t.priority;
+document.getElementById('description').value=t.description||'';
+document.getElementById('formTitle').textContent='Editar actividad';
+document.getElementById('saveButton').textContent='Guardar cambios';
+document.getElementById('formPanel').hidden=false;
+document.getElementById('heading').textContent='Editar actividad';
+document.getElementById('formPanel').scrollIntoView({behavior:'smooth'});
+}
+
+function cancelEdit(){
+editingId=null;
+document.getElementById('taskForm').reset();
+document.getElementById('formPanel').hidden=true;
+document.getElementById('formTitle').textContent='Nueva actividad';
+document.getElementById('saveButton').textContent='Guardar actividad';
+}
+
+function finish(id){
+tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);
+save();
+}
+
+function removeTask(id){
+if(confirm('¿Eliminar esta actividad?')){
+tasks=tasks.filter(t=>t.id!==id);
+save();
+}
+}
+
 function render(){
 document.getElementById('total').textContent=tasks.length;
 document.getElementById('pending').textContent=tasks.filter(t=>!t.done).length;
 document.getElementById('completed').textContent=tasks.filter(t=>t.done).length;
+
 let list=tasks;
 if(current==='Pendientes')list=tasks.filter(t=>!t.done);
 if(current==='Completadas')list=tasks.filter(t=>t.done);
 if(current==='Calendario')list=[...tasks].sort((a,b)=>a.date.localeCompare(b.date));
-document.getElementById('listTitle').textContent=current==='Calendario'?'Actividades por fecha':'Mis actividades';
+
+document.getElementById('listTitle').textContent=
+current==='Calendario'?'Actividades por fecha':'Mis actividades';
+
 const container=document.getElementById('tasks');
-if(!list.length){container.innerHTML='<div class="empty">No hay actividades para mostrar.</div>';return}
+if(!list.length){
+container.innerHTML='<div class="empty">No hay actividades para mostrar.</div>';
+return;
+}
+
 container.innerHTML=list.map(t=>`
 <div class="task ${t.done?'done':''}">
-<div><h3>${escapeHTML(t.title)}</h3><p>${escapeHTML(t.course)} · ${t.date}</p><div class="tag">Prioridad: ${escapeHTML(t.priority)}</div></div>
-<div class="actions"><button onclick="finish(${t.id})">${t.done?'Deshacer':'Completar'}</button><button class="delete" onclick="removeTask(${t.id})">Eliminar</button></div>
+<div>
+<h3>${esc(t.title)}</h3>
+<p>${esc(t.course)} · ${esc(t.date)}</p>
+<div class="tag">Prioridad: ${esc(t.priority)}</div>
+</div>
+<div class="actions">
+<button onclick="editTask(${t.id})">Editar</button>
+<button onclick="finish(${t.id})">${t.done?'Deshacer':'Completar'}</button>
+<button class="delete" onclick="removeTask(${t.id})">Eliminar</button>
+</div>
 </div>`).join('');
 }
-function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function exportCSV(){
+if(!tasks.length){alert('No tienes actividades para exportar.');return;}
+const headers=['title','course','date','priority','description','done'];
+const rows=[headers,...tasks.map(t=>headers.map(h=>t[h]??''))];
+const csv='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;
+a.download='Edu-Planner-actividades.csv';
+a.click();
+URL.revokeObjectURL(url);
+}
+
+function parseCSV(text){
+const rows=[];
+let row=[],value='',quoted=false;
+for(let i=0;i<text.length;i++){
+const c=text[i];
+if(c==='"'&&quoted&&text[i+1]==='"'){value+='"';i++;}
+else if(c==='"'){quoted=!quoted;}
+else if(c===','&&!quoted){row.push(value);value='';}
+else if((c==='\n'||c==='\r')&&!quoted){
+if(c==='\r'&&text[i+1]==='\n')i++;
+row.push(value);rows.push(row);row=[];value='';
+}else{value+=c;}
+}
+if(value.length||row.length){row.push(value);rows.push(row);}
+return rows;
+}
+
+function importCSV(event){
+const file=event.target.files[0];
+if(!file)return;
+const reader=new FileReader();
+reader.onload=()=>{
+try{
+const rows=parseCSV(String(reader.result).replace(/^\uFEFF/,''));
+if(rows.length<2)throw new Error('El archivo no contiene actividades.');
+const headers=rows[0].map(h=>h.trim().toLowerCase());
+const required=['title','course','date','priority','description','done'];
+if(!required.every(h=>headers.includes(h)))throw new Error('El archivo no tiene el formato de Edu Planner.');
+const imported=rows.slice(1).filter(r=>r.some(v=>v.trim())).map(r=>{
+const obj={};
+headers.forEach((h,i)=>obj[h]=r[i]||'');
+return {
+id:Date.now()+Math.random(),
+title:obj.title,
+course:obj.course,
+date:obj.date,
+priority:obj.priority,
+description:obj.description,
+done:obj.done==='true'
+};
+});
+if(!imported.length)throw new Error('No se encontraron actividades.');
+if(confirm('Se importarán '+imported.length+' actividades. ¿Deseas agregarlas a tu lista actual?')){
+tasks=[...tasks,...imported];
+save();
+alert('¡Actividades importadas correctamente!');
+}
+}catch(err){alert(err.message||'No se pudo leer el archivo.');}
+event.target.value='';
+};
+reader.readAsText(file,'UTF-8');
+}
+
 render();
 </script>
 </body>
