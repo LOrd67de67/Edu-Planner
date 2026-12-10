@@ -1,73 +1,416 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edu Planner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f6fa;color:#25283b}
+button{cursor:pointer;font:inherit}
+.app{display:flex;min-height:100vh}
+.sidebar{width:235px;background:white;padding:25px 18px;border-right:1px solid #eee;flex-shrink:0}
+.logo{font-size:23px;font-weight:bold;color:#635bdb;margin-bottom:30px}
+.menu button{display:block;width:100%;padding:13px;margin:5px 0;border:0;background:none;text-align:left;border-radius:9px;color:#65677a}
+.menu button.active,.menu button:hover{background:#eeedff;color:#635bdb}
+main{flex:1;padding:30px;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:25px}
+h1{font-size:27px}
+h2{font-size:18px;margin-bottom:15px}
+.sub{color:#85869a;margin-top:7px}
+.primary{background:#635bdb;color:white;border:0;padding:12px 17px;border-radius:9px}
+.secondary{background:white;border:1px solid #ddd;padding:10px 13px;border-radius:8px;color:#444}
+.danger{background:#fff0f0;color:#c44;border:0;padding:10px 13px;border-radius:8px}
+.tools{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.stat,.panel,.task{background:white;padding:19px;border-radius:13px;border:1px solid #eee}
+.stat p{color:#85869a;font-size:14px}
+.stat strong{font-size:27px;display:block;margin-top:9px}
+.panel{margin-bottom:20px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;font:inherit;background:white;color:#25283b}
+textarea{grid-column:1/-1;resize:vertical}
+form button{grid-column:1/-1}
+.task{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.task h3{font-size:16px;margin-bottom:6px}
+.task p{font-size:13px;color:#85869a;margin-top:4px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.actions button{padding:8px;border:0;border-radius:7px;background:#eeedff;color:#635bdb}
+.actions .delete{background:#ffecec;color:#d44}
+.done h3{text-decoration:line-through;color:#999}
+.tag{font-size:12px;color:#635bdb;margin-top:7px}
+.empty{text-align:center;color:#888;padding:25px}
+.hint{font-size:13px;color:#777;line-height:1.5;margin:8px 0 15px}
+.preview-card{background:#fafaff;border:1px solid #e5e3fa;border-radius:10px;padding:15px;margin:12px 0}
+.preview-card h3{font-size:15px;margin-bottom:10px}
+.preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.preview-grid label{font-size:12px;color:#666;display:block}
+.preview-grid input,.preview-grid select{margin-top:5px}
+.preview-grid .wide{grid-column:1/-1}
+.preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.calendar-date{font-weight:bold;color:#635bdb;margin:15px 0 8px}
+[hidden]{display:none!important}
+@media(max-width:700px){
+.app{display:block}
+.sidebar{width:100%;padding:15px}
+.logo{margin-bottom:12px}
+.menu{display:flex;overflow:auto}
+.menu button{min-width:max-content;width:auto}
+main{padding:16px}
+header{align-items:flex-start;flex-direction:column}
+.stats{grid-template-columns:1fr}
+.task{align-items:flex-start;flex-direction:column}
+.preview-grid{grid-template-columns:1fr}
+.preview-grid .wide{grid-column:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+<div class="logo">✦ Edu Planner</div>
+<nav class="menu">
+<button class="active" onclick="showPage('Inicio',this)">⌂ Inicio</button>
+<button onclick="showPage('Actividades',this)">▤ Actividades</button>
+<button onclick="showPage('Calendario',this)">▦ Calendario</button>
+<button onclick="showPage('Pendientes',this)">◷ Pendientes</button>
+<button onclick="showPage('Completadas',this)">✓ Completadas</button>
+</nav>
+</aside>
+
+<main>
+<header>
+<div>
+<h1 id="heading">Inicio</h1>
+<p class="sub">Organiza tus actividades escolares.</p>
+</div>
+<button class="primary" onclick="newTask()">+ Nueva actividad</button>
+</header>
+
+<div class="tools">
+<button class="secondary" onclick="exportCSV()">↓ Exportar actividades</button>
+<button class="secondary" onclick="document.getElementById('fileInput').click()">↑ Importar actividades</button>
+<input id="fileInput" type="file" accept=".csv,.docx" hidden onchange="importFile(event)">
+</div>
+
+<section class="stats">
+<div class="stat"><p>Total de actividades</p><strong id="total">0</strong></div>
+<div class="stat"><p>Pendientes</p><strong id="pending">0</strong></div>
+<div class="stat"><p>Completadas</p><strong id="completed">0</strong></div>
+</section>
+
+<section class="panel" id="formPanel" hidden>
+<h2 id="formTitle">Nueva actividad</h2>
+<form id="taskForm">
+<input id="taskTitle" placeholder="Nombre de la tarea" required>
+<input id="course" placeholder="Curso o asignatura" required>
+<label>Fecha de entrega<input id="date" type="date"></label>
+<label>Prioridad
+<select id="priority">
+<option>Normal</option>
+<option>Alta</option>
+<option>Baja</option>
+</select>
+</label>
+<textarea id="description" placeholder="Descripción (opcional)"></textarea>
+<button class="primary" id="saveButton" type="submit">Guardar actividad</button>
+<button class="secondary" type="button" onclick="cancelEdit()">Cancelar</button>
+</form>
+</section>
+
+<section class="panel" id="previewPanel" hidden>
+<h2>Revisar actividades importadas</h2>
+<p class="hint">Revisa los títulos, cursos, fechas y prioridades. Puedes corregir cada actividad antes de guardarla.</p>
+<div id="previewItems"></div>
+<div class="tools">
+<button class="primary" onclick="saveImportPreview()">Guardar actividades</button>
+<button class="secondary" onclick="cancelImportPreview()">Cancelar</button>
+</div>
+</section>
+
+<section class="panel">
+<h2 id="listTitle">Mis actividades</h2>
+<div id="tasks"></div>
+</section>
+</main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script>
+let tasks=[];
+try{
+  const saved=JSON.parse(localStorage.getItem('eduTasks')||'[]');
+  tasks=Array.isArray(saved)?saved:[];
+}catch(e){tasks=[];}
+
+let current='Inicio';
+let editingId=null;
+let pendingImport=[];
+
+function save(){
+  localStorage.setItem('eduTasks',JSON.stringify(tasks));
+  render();
+}
+
+function showPage(page,button){
+  current=page;
+  document.getElementById('heading').textContent=page;
+  document.getElementById('formPanel').hidden=true;
+  document.getElementById('previewPanel').hidden=true;
+  document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));
+  if(button)button.classList.add('active');
+  render();
+}
+
+function newTask(){
+  cancelEdit();
+  document.getElementById('formPanel').hidden=false;
+  document.getElementById('heading').textContent='Nueva actividad';
+  document.getElementById('formPanel').scrollIntoView({behavior:'smooth'});
+}
+
+document.getElementById('taskForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const data={
+    title:document.getElementById('taskTitle').value.trim(),
+    course:document.getElementById('course').value.trim(),
+    date:document.getElementById('date').value,
+    priority:document.getElementById('priority').value,
+    description:document.getElementById('description').value.trim()
+  };
+
+  if(!data.title||!data.course)return;
+
+  if(editingId!==null){
+    tasks=tasks.map(t=>t.id===editingId?{...t,...data}:t);
+  }else{
+    tasks.push({id:Date.now(),...data,done:false});
+  }
+  cancelEdit();
+  document.getElementById('heading').textContent=current;
+  save();
+});
+
+function editTask(id){
+  const t=tasks.find(x=>x.id===id);
+  if(!t)return;
+  editingId=id;
+  document.getElementById('taskTitle').value=t.title;
+  document.getElementById('course').value=t.course;
+  document.getElementById('date').value=t.date||'';
+  document.getElementById('priority').value=t.priority||'Normal';
+  document.getElementById('description').value=t.description||'';
+  document.getElementById('formTitle').textContent='Editar actividad';
+  document.getElementById('saveButton').textContent='Guardar cambios';
+  document.getElementById('formPanel').hidden=false;
+  document.getElementById('heading').textContent='Editar actividad';
+  document.getElementById('formPanel').scrollIntoView({behavior:'smooth'});
+}
+
+function cancelEdit(){
+  editingId=null;
+  document.getElementById('taskForm').reset();
+  document.getElementById('formPanel').hidden=true;
+  document.getElementById('formTitle').textContent='Nueva actividad';
+  document.getElementById('saveButton').textContent='Guardar actividad';
+}
+
+function finish(id){
+  tasks=tasks.map(t=>t.id===id?{...t,done:!t.done}:t);
+  save();
+}
+
+function removeTask(id){
+  if(confirm('¿Eliminar esta actividad?')){
+    tasks=tasks.filter(t=>t.id!==id);
+    save();
+  }
+}
+
+function esc(s){
+  return String(s??'').replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[c]));
+}
+
+function render(){
+  document.getElementById('total').textContent=tasks.length;
+  document.getElementById('pending').textContent=tasks.filter(t=>!t.done).length;
+  document.getElementById('completed').textContent=tasks.filter(t=>t.done).length;
+
+  let list=[...tasks];
+  if(current==='Pendientes')list=list.filter(t=>!t.done);
+  if(current==='Completadas')list=list.filter(t=>t.done);
+  if(current==='Calendario')list.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+
+  document.getElementById('listTitle').textContent=
+    current==='Calendario'?'Actividades por fecha':
+    current==='Pendientes'?'Actividades pendientes':
+    current==='Completadas'?'Actividades completadas':'Mis actividades';
+
+  const container=document.getElementById('tasks');
+  if(!list.length){
+    container.innerHTML='<div class="empty">No hay actividades para mostrar.</div>';
+    return;
+  }
+
+  if(current==='Calendario'){
+    let html='';
+    let last='';
+    list.forEach(t=>{
+      const day=t.date||'Sin fecha';
+      if(day!==last){
+        html+='<div class="calendar-date">'+esc(day)+'</div>';
+        last=day;
+      }
+      html+=taskHTML(t);
+    });
+    container.innerHTML=html;
+  }else{
+    container.innerHTML=list.map(taskHTML).join('');
+  }
+}
+
+function taskHTML(t){
+  return `<div class="task ${t.done?'done':''}">
+    <div>
+      <h3>${esc(t.title)}</h3>
+      <p>${esc(t.course)} · ${esc(t.date||'Sin fecha')}</p>
+      <div class="tag">Prioridad: ${esc(t.priority||'Normal')}</div>
+      ${t.description?`<p>${esc(t.description)}</p>`:''}
+    </div>
+    <div class="actions">
+      <button onclick="editTask(${Number(t.id)})">Editar</button>
+      <button onclick="finish(${Number(t.id)})">${t.done?'Deshacer':'Completar'}</button>
+      <button class="delete" onclick="removeTask(${Number(t.id)})">Eliminar</button>
+    </div>
+  </div>`;
+}
+
+function exportCSV(){
+  if(!tasks.length){
+    alert('No tienes actividades para exportar.');
+    return;
+  }
+  const headers=['title','course','date','priority','description','done'];
+  const rows=[headers,...tasks.map(t=>headers.map(h=>t[h]??''))];
+  const csv='\uFEFF'+rows.map(row=>
+    row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')
+  ).join('\r\n');
+
+  downloadFile(csv,'Edu-Planner-actividades.csv','text/csv;charset=utf-8;');
+}
+
+function downloadFile(content,name,type){
+  const blob=new Blob([content],{type});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function parseCSV(text){
+  const rows=[];
+  let row=[],value='',quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(c==='"'&&quoted&&text[i+1]==='"'){value+='"';i++;}
+    else if(c==='"'){quoted=!quoted;}
+    else if(c===','&&!quoted){row.push(value);value='';}
+    else if((c==='\n'||c==='\r')&&!quoted){
+      if(c==='\r'&&text[i+1]==='\n')i++;
+      row.push(value);rows.push(row);row=[];value='';
+    }else{value+=c;}
+  }
+  if(value.length||row.length){row.push(value);rows.push(row);}
+  return rows;
+}
+
+function norm(s){
+  return String(s||'').trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+
+function cleanDate(value){
+  value=String(value||'').trim();
+  let m=value.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
+  if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  m=value.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+  if(m)return m[0];
+  return '';
+}
+
+function priorityValue(value){
+  if(/alta|urgente/i.test(value))return 'Alta';
+  if(/baja/i.test(value))return 'Baja';
+  return 'Normal';
+}
+
 function importFile(event){
   const file=event.target.files[0];
   if(!file)return;
-
   const name=file.name.toLowerCase();
 
   if(name.endsWith('.docx')){
     if(typeof mammoth==='undefined'){
-      alert('No se pudo cargar el lector de Word. Revisa tu conexión a Internet.');
+      alert('No se pudo cargar el lector de Word. Comprueba tu conexión a Internet.');
       event.target.value='';
       return;
     }
-
     const reader=new FileReader();
-
     reader.onload=async()=>{
       try{
         const result=await mammoth.convertToHtml({arrayBuffer:reader.result});
         const doc=new DOMParser().parseFromString(result.value,'text/html');
         const imported=parseWordDocument(doc);
-
-        addImported(imported);
+        openPreview(imported);
       }catch(error){
-        alert('No se pudo leer el documento Word.');
+        alert('No se pudo leer el documento Word. Comprueba que sea un archivo .docx válido.');
       }
       event.target.value='';
     };
-
     reader.readAsArrayBuffer(file);
     return;
   }
 
   if(name.endsWith('.csv')){
     const reader=new FileReader();
-
     reader.onload=()=>{
       try{
         const rows=parseCSV(String(reader.result).replace(/^\uFEFF/,''));
-        if(rows.length<2)throw new Error('El archivo no contiene actividades.');
+        if(rows.length<2)throw new Error('El archivo CSV no contiene actividades.');
 
-        const headers=rows[0].map(h=>h.trim().toLowerCase());
-        const required=['title','course','date','priority','description','done'];
+        const headers=rows[0].map(norm);
+        const findHeader=names=>headers.findIndex(h=>names.includes(h));
+        const ti=findHeader(['title','actividad','tarea','titulo']);
+        const ci=findHeader(['course','curso','asignatura','materia']);
+        const di=findHeader(['date','fecha','fecha de entrega','entrega']);
+        const pi=findHeader(['priority','prioridad']);
+        const xi=findHeader(['description','descripcion','detalle']);
+        const donei=findHeader(['done','completada','completado']);
 
-        if(!required.every(h=>headers.includes(h))){
-          throw new Error('Este CSV no tiene el formato de Edu Planner.');
-        }
+        if(ti<0)throw new Error('No encuentro una columna de actividad o título.');
 
-        const imported=rows.slice(1)
-          .filter(r=>r.some(v=>v.trim()))
-          .map(r=>{
-            const obj={};
-            headers.forEach((h,i)=>obj[h]=r[i]||'');
-            return {
-              title:obj.title,
-              course:obj.course,
-              date:obj.date,
-              priority:obj.priority,
-              description:obj.description,
-              done:obj.done.toLowerCase()==='true'
-            };
-          });
+        const imported=rows.slice(1).filter(r=>r.some(v=>String(v).trim())).map(r=>({
+          title:r[ti]||'',
+          course:ci>=0?r[ci]||'':'',
+          date:di>=0?cleanDate(r[di]):'',
+          priority:pi>=0?priorityValue(r[pi]):'Normal',
+          description:xi>=0?r[xi]||'':'',
+          done:donei>=0?/^(true|si|sí|1)$/i.test(r[donei]):false
+        })).filter(t=>t.title.trim());
 
-        addImported(imported);
+        openPreview(imported);
       }catch(error){
         alert(error.message);
       }
       event.target.value='';
     };
-
     reader.readAsText(file,'UTF-8');
     return;
   }
@@ -78,143 +421,234 @@ function importFile(event){
 
 function parseWordDocument(doc){
   const activities=[];
-  const normalize=s=>s.trim().toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const used=new Set();
 
-  function makeActivity(title='',course='',date='',priority='Normal',description=''){
-    return {title,course,date,priority,description,done:false};
-  }
+  const aliases={
+    title:['actividad','tarea','titulo','nombre','nombre de actividad','nombre de tarea'],
+    course:['curso','asignatura','materia'],
+    date:['fecha','fecha de entrega','entrega','fecha limite'],
+    priority:['prioridad'],
+    description:['descripcion','detalle','observacion','observaciones']
+  };
 
-  function cleanDate(value){
-    const match=value.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
-    if(match){
-      return `${match[3]}-${match[2].padStart(2,'0')}-${match[1].padStart(2,'0')}`;
-    }
-    const iso=value.match(/\d{4}-\d{2}-\d{2}/);
-    return iso?iso[0]:'';
+  function makeItem(title,course='',date='',priority='Normal',description=''){
+    title=String(title||'').trim();
+    if(!title)return;
+    const key=norm(title)+'|'+norm(course);
+    if(used.has(key))return;
+    used.add(key);
+    activities.push({
+      title,course:course.trim(),
+      date:cleanDate(date),
+      priority:priorityValue(priority),
+      description:String(description||'').trim(),
+      done:false
+    });
   }
 
   function fromText(text){
-    text=text.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim();
+    text=String(text||'').replace(/\s+/g,' ').trim();
     if(!text)return null;
 
-    const fields={title:'',course:'',date:'',priority:'Normal',description:''};
-    const parts=text.split(/\s*[|;]\s*/);
+    const item={title:'',course:'',date:'',priority:'Normal',description:''};
+    const lines=text.split(/\s*[|;]\s*/);
 
-    for(const part of parts){
-      const match=part.match(/^([^:–-]+)\s*[:–-]\s*(.+)$/);
-      if(!match)continue;
+    lines.forEach(part=>{
+      const m=part.match(/^([^:：]+)\s*[:：]\s*(.+)$/);
+      if(!m)return;
+      const key=norm(m[1]),value=m[2].trim();
 
-      const key=normalize(match[1]);
-      const value=match[2].trim();
+      if(aliases.title.includes(key))item.title=value;
+      else if(aliases.course.includes(key))item.course=value;
+      else if(aliases.date.includes(key))item.date=cleanDate(value);
+      else if(aliases.priority.includes(key))item.priority=priorityValue(value);
+      else if(aliases.description.includes(key))item.description=value;
+    });
 
-      if(['actividad','tarea','titulo','titulo de actividad'].includes(key))fields.title=value;
-      else if(['curso','asignatura','materia'].includes(key))fields.course=value;
-      else if(['fecha','entrega','fecha de entrega'].includes(key))fields.date=cleanDate(value);
-      else if(['prioridad'].includes(key))fields.priority=priorityValue(value);
-      else if(['descripcion','detalle'].includes(key))fields.description=value;
+    const dateMatch=text.match(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/);
+    if(!item.date&&dateMatch)item.date=cleanDate(dateMatch[0]);
+
+    if(!item.title){
+      item.title=text
+        .replace(/^\s*(?:[-•*▪]|\d+[.)])\s*/,'')
+        .replace(/\s*\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/g,'')
+        .trim();
+      if(/^(curso|fecha|prioridad|descripcion)\s*:/i.test(item.title))return null;
     }
-
-    if(!fields.title){
-      fields.title=parts[0].trim();
-    }
-
-    if(!fields.title)return null;
-
-    const dateMatch=text.match(/\b\d{1,2}[\/-]\d{1,2}[\/-]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/);
-    if(!fields.date&&dateMatch)fields.date=cleanDate(dateMatch[0]);
-
-    if(/prioridad\s*:\s*alta/i.test(text))fields.priority='Alta';
-    if(/prioridad\s*:\s*baja/i.test(text))fields.priority='Baja';
-
-    return makeActivity(fields.title,fields.course,fields.date,fields.priority,fields.description);
+    if(/prioridad\s*:\s*alta/i.test(text))item.priority='Alta';
+    if(/prioridad\s*:\s*baja/i.test(text))item.priority='Baja';
+    return item.title?item:null;
   }
 
-  function priorityValue(value){
-    if(/alta/i.test(value))return 'Alta';
-    if(/baja/i.test(value))return 'Baja';
-    return 'Normal';
-  }
-
-  // Leer tablas de Word
+  // Tablas con encabezados y tablas sin encabezados
   doc.querySelectorAll('table').forEach(table=>{
     const rows=[...table.querySelectorAll('tr')];
     if(!rows.length)return;
 
-    const first=[...rows[0].querySelectorAll('th,td')]
-      .map(c=>normalize(c.textContent));
-
-    const aliases={
-      title:['actividad','tarea','titulo','titulo de actividad'],
-      course:['curso','asignatura','materia'],
-      date:['fecha','fecha de entrega','entrega'],
-      priority:['prioridad'],
-      description:['descripcion','detalle']
-    };
-
+    const first=[...rows[0].querySelectorAll('th,td')].map(c=>norm(c.textContent));
     const columns={};
     Object.keys(aliases).forEach(field=>{
       columns[field]=first.findIndex(h=>aliases[field].includes(h));
     });
 
-    const hasHeaders=Object.values(columns).some(i=>i>=0);
-    const dataRows=hasHeaders?rows.slice(1):rows;
+    const hasHeader=columns.title>=0;
+    const dataRows=hasHeader?rows.slice(1):rows;
 
     dataRows.forEach(row=>{
       const cells=[...row.querySelectorAll('th,td')].map(c=>c.textContent.trim());
       if(!cells.some(Boolean))return;
 
-      if(hasHeaders){
+      if(hasHeader){
         const get=field=>columns[field]>=0?cells[columns[field]]||'':'';
-        const title=get('title');
-        if(title){
-          activities.push(makeActivity(
-            title,get('course'),cleanDate(get('date')),
-            priorityValue(get('priority')),get('description')
-          ));
-        }
+        makeItem(get('title'),get('course'),get('date'),get('priority'),get('description'));
       }else{
-        const item=fromText(cells.join(' | '));
-        if(item)activities.push(item);
+        const combined=cells.join(' | ');
+        const item=fromText(combined);
+        if(item)makeItem(item.title,item.course,item.date,item.priority,item.description);
+        else if(cells[0])makeItem(cells[0],cells[1]||'',cells[2]||'',cells[3]||'Normal',cells.slice(4).join(' '));
       }
     });
   });
 
-  // Leer listas, viñetas y párrafos fuera de las tablas
-  doc.querySelectorAll('p,li').forEach(element=>{
-    if(element.closest('table'))return;
+  // Párrafos y listas con campos escritos como etiquetas
+  let group={};
+  function saveGroup(){
+    if(group.title){
+      makeItem(group.title,group.course,group.date,group.priority,group.description);
+    }
+    group={};
+  }
 
-    const text=element.textContent.trim();
+  const elements=[...doc.body.querySelectorAll('p,li,h1,h2,h3,h4')];
+  elements.forEach(el=>{
+    if(el.closest('table'))return;
+    const text=el.textContent.replace(/\s+/g,' ').trim();
     if(!text)return;
 
+    const m=text.match(/^([^:：]+)\s*[:：]\s*(.*)$/);
+    if(m){
+      const key=norm(m[1]),value=m[2].trim();
+      if(aliases.title.includes(key)){
+        saveGroup();
+        group.title=value;
+      }else if(aliases.course.includes(key))group.course=value;
+      else if(aliases.date.includes(key))group.date=cleanDate(value);
+      else if(aliases.priority.includes(key))group.priority=priorityValue(value);
+      else if(aliases.description.includes(key))group.description=value;
+      return;
+    }
+
+    const isList=el.tagName.toLowerCase()==='li';
     const item=fromText(text);
-    if(item)activities.push(item);
+
+    if(isList){
+      saveGroup();
+      if(item)makeItem(item.title,item.course,item.date,item.priority,item.description);
+    }else if(item){
+      if(group.title){
+        group.description+=(group.description?' ':'')+text;
+      }else{
+        saveGroup();
+        makeItem(item.title,item.course,item.date,item.priority,item.description);
+      }
+    }
   });
+  saveGroup();
 
   return activities;
 }
 
-function addImported(imported){
-  if(!imported.length){
-    alert('No encontré actividades. Revisa que el documento tenga títulos o tareas.');
+function openPreview(items){
+  pendingImport=items;
+  if(!pendingImport.length){
+    alert('No se encontraron actividades. Prueba con una tabla que tenga una columna Actividad o Tarea, o con una lista de tareas.');
     return;
   }
 
-  const message='Encontré '+imported.length+
-    ' actividades. ¿Deseas agregarlas a Edu Planner?';
+  document.getElementById('previewPanel').hidden=false;
+  document.getElementById('previewPanel').scrollIntoView({behavior:'smooth'});
+  renderPreview();
+}
 
-  if(confirm(message)){
-    const prepared=imported.map(t=>({
-      id:Date.now()+Math.random(),
-      title:t.title,
-      course:t.course||'Sin curso',
-      date:t.date||'',
-      priority:t.priority||'Normal',
-      description:t.description||'',
-      done:false
-    }));
+function renderPreview(){
+  const container=document.getElementById('previewItems');
 
-    tasks=[...tasks,...prepared];
-    save();
-    alert('¡Actividades importadas correctamente!');
+  container.innerHTML=pendingImport.map((t,i)=>`
+    <div class="preview-card">
+      <h3>Actividad ${i+1}</h3>
+      <div class="preview-grid">
+        <label class="wide">Nombre de la actividad
+          <input value="${esc(t.title)}" oninput="updatePreview(${i},'title',this.value)">
+        </label>
+        <label>Curso
+          <input value="${esc(t.course)}" placeholder="Ej. Matemática" oninput="updatePreview(${i},'course',this.value)">
+        </label>
+        <label>Fecha
+          <input type="date" value="${esc(t.date)}" oninput="updatePreview(${i},'date',this.value)">
+        </label>
+        <label>Prioridad
+          <select onchange="updatePreview(${i},'priority',this.value)">
+            <option ${t.priority==='Normal'?'selected':''}>Normal</option>
+            <option ${t.priority==='Alta'?'selected':''}>Alta</option>
+            <option ${t.priority==='Baja'?'selected':''}>Baja</option>
+          </select>
+        </label>
+        <label class="wide">Descripción
+          <input value="${esc(t.description)}" oninput="updatePreview(${i},'description',this.value)">
+        </label>
+      </div>
+      <div class="preview-actions">
+        <button class="danger" onclick="removePreview(${i})">Quitar actividad</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updatePreview(index,field,value){
+  if(pendingImport[index])pendingImport[index][field]=value;
+}
+
+function removePreview(index){
+  pendingImport.splice(index,1);
+  renderPreview();
+}
+
+function cancelImportPreview(){
+  pendingImport=[];
+  document.getElementById('previewPanel').hidden=true;
+  document.getElementById('fileInput').value='';
+}
+
+function saveImportPreview(){
+  const valid=pendingImport.filter(t=>String(t.title||'').trim());
+  if(!valid.length){
+    alert('No hay actividades con título para guardar.');
+    return;
   }
+
+  const prepared=valid.map(t=>({
+    id:Date.now()+Math.random(),
+    title:t.title.trim(),
+    course:t.course.trim()||'Sin curso',
+    date:t.date||'',
+    priority:t.priority||'Normal',
+    description:t.description||'',
+    done:false
+  }));
+
+  tasks=[...tasks,...prepared];
+  pendingImport=[];
+  document.getElementById('previewPanel').hidden=true;
+  document.getElementById('fileInput').value='';
+  current='Actividades';
+  document.getElementById('heading').textContent='Actividades';
+  document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.menu button')[1].classList.add('active');
+  save();
+  alert('¡Se importaron '+prepared.length+' actividades correctamente!');
+}
+
+render();
+</script>
+</body>
+</html>
