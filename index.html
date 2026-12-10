@@ -5,6 +5,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Edu Planner</title>
+  .preview-item{
+  background:#f8f8ff;
+  border:1px solid #e5e3fa;
+  border-radius:10px;
+  padding:14px;
+  margin:12px 0;
+}
+.preview-item label{
+  display:block;
+  font-size:12px;
+  margin:8px 0 5px;
+  color:#65677a;
+}
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f5f6fa;color:#25283b}
@@ -97,6 +111,16 @@ main{padding:16px}header{align-items:flex-start;flex-direction:column}
 <button class="primary" id="saveButton" type="submit">Guardar actividad</button>
 <button class="secondary" type="button" onclick="cancelEdit()">Cancelar</button>
 </form>
+</section>
+
+<section class="panel" id="previewPanel" hidden>
+<h2>Revisar actividades importadas</h2>
+<p class="sub">Comprueba los datos antes de guardarlos.</p>
+<div id="previewItems"></div>
+<div class="tools">
+<button class="primary" onclick="saveImportPreview()">Guardar actividades</button>
+<button class="secondary" onclick="cancelImportPreview()">Cancelar</button>
+</div>
 </section>
 
 <section class="panel">
