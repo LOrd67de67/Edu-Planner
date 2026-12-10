@@ -134,7 +134,7 @@ main{padding:16px}header{align-items:flex-start;flex-direction:column}
 let tasks=JSON.parse(localStorage.getItem('eduTasks')||'[]');
 let current='Inicio';
 let editingId=null;
-
+let pendingImport=[];
 function save(){
 localStorage.setItem('eduTasks',JSON.stringify(tasks));
 render();
