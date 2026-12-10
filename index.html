@@ -5,13 +5,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Edu Planner</title>
-  .preview-item{
-  background:#f8f8ff;
+{background:#f8f8ff;
   border:1px solid #e5e3fa;
   border-radius:10px;
   padding:14px;
-  margin:12px 0;
-}
+  margin:12px 0;}
 .preview-item label{
   display:block;
   font-size:12px;
@@ -112,7 +110,7 @@ main{padding:16px}header{align-items:flex-start;flex-direction:column}
 </form>
 </section>
 
-<section class="panel" id="previewPanel" hidden>
+hidden>
 <h2>Revisar actividades importadas</h2>
 <p class="sub">Comprueba los datos antes de guardarlos.</p>
 <div id="previewItems"></div>
@@ -133,7 +131,6 @@ main{padding:16px}header{align-items:flex-start;flex-direction:column}
 let tasks=JSON.parse(localStorage.getItem('eduTasks')||'[]');
 let current='Inicio';
 let editingId=null;
-let pendingImport=[];
 function save(){
 localStorage.setItem('eduTasks',JSON.stringify(tasks));
 render();
