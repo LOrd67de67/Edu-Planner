@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Edu Planner</title>
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Arial,sans-serif;background:#f5f6fa;color:#25283b}
@@ -51,6 +52,7 @@ form button{grid-column:1/-1}
 .preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .calendar-date{font-weight:bold;color:#635bdb;margin:15px 0 8px}
 [hidden]{display:none!important}
+
 @media(max-width:700px){
 .app{display:block}
 .sidebar{width:100%;padding:15px}
@@ -66,8 +68,10 @@ header{align-items:flex-start;flex-direction:column}
 }
 </style>
 </head>
+
 <body>
 <div class="app">
+
 <aside class="sidebar">
 <div class="logo">✦ Edu Planner</div>
 <nav class="menu">
@@ -89,7 +93,7 @@ header{align-items:flex-start;flex-direction:column}
 </header>
 
 <div class="tools">
-<button class="secondary" onclick="exportCSV()">↓ Exportar actividades</button>
+<button class="secondary" onclick="exportCSV()">↓ Exportar actividad</button>
 <button class="secondary" onclick="document.getElementById('fileInput').click()">↑ Importar actividades</button>
 <input id="fileInput" type="file" accept=".csv,.docx" hidden onchange="importFile(event)">
 </div>
@@ -105,7 +109,11 @@ header{align-items:flex-start;flex-direction:column}
 <form id="taskForm">
 <input id="taskTitle" placeholder="Nombre de la tarea" required>
 <input id="course" placeholder="Curso o asignatura" required>
-<label>Fecha de entrega<input id="date" type="date"></label>
+
+<label>Fecha de entrega
+<input id="date" type="date">
+</label>
+
 <label>Prioridad
 <select id="priority">
 <option>Normal</option>
@@ -113,6 +121,7 @@ header{align-items:flex-start;flex-direction:column}
 <option>Baja</option>
 </select>
 </label>
+
 <textarea id="description" placeholder="Descripción (opcional)"></textarea>
 <button class="primary" id="saveButton" type="submit">Guardar actividad</button>
 <button class="secondary" type="button" onclick="cancelEdit()">Cancelar</button>
@@ -121,7 +130,7 @@ header{align-items:flex-start;flex-direction:column}
 
 <section class="panel" id="previewPanel" hidden>
 <h2>Revisar actividades importadas</h2>
-<p class="hint">Revisa los títulos, cursos, fechas y prioridades. Puedes corregir cada actividad antes de guardarla.</p>
+<p class="hint">Revisa los títulos, cursos, fechas y prioridades antes de guardarlas.</p>
 <div id="previewItems"></div>
 <div class="tools">
 <button class="primary" onclick="saveImportPreview()">Guardar actividades</button>
@@ -137,12 +146,16 @@ header{align-items:flex-start;flex-direction:column}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+
 <script>
 let tasks=[];
+
 try{
   const saved=JSON.parse(localStorage.getItem('eduTasks')||'[]');
   tasks=Array.isArray(saved)?saved:[];
-}catch(e){tasks=[];}
+}catch(e){
+  tasks=[];
+}
 
 let current='Inicio';
 let editingId=null;
@@ -158,8 +171,10 @@ function showPage(page,button){
   document.getElementById('heading').textContent=page;
   document.getElementById('formPanel').hidden=true;
   document.getElementById('previewPanel').hidden=true;
+
   document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));
   if(button)button.classList.add('active');
+
   render();
 }
 
@@ -172,6 +187,7 @@ function newTask(){
 
 document.getElementById('taskForm').addEventListener('submit',e=>{
   e.preventDefault();
+
   const data={
     title:document.getElementById('taskTitle').value.trim(),
     course:document.getElementById('course').value.trim(),
@@ -187,6 +203,7 @@ document.getElementById('taskForm').addEventListener('submit',e=>{
   }else{
     tasks.push({id:Date.now(),...data,done:false});
   }
+
   cancelEdit();
   document.getElementById('heading').textContent=current;
   save();
@@ -195,12 +212,14 @@ document.getElementById('taskForm').addEventListener('submit',e=>{
 function editTask(id){
   const t=tasks.find(x=>x.id===id);
   if(!t)return;
+
   editingId=id;
   document.getElementById('taskTitle').value=t.title;
   document.getElementById('course').value=t.course;
   document.getElementById('date').value=t.date||'';
   document.getElementById('priority').value=t.priority||'Normal';
   document.getElementById('description').value=t.description||'';
+
   document.getElementById('formTitle').textContent='Editar actividad';
   document.getElementById('saveButton').textContent='Guardar cambios';
   document.getElementById('formPanel').hidden=false;
@@ -230,7 +249,11 @@ function removeTask(id){
 
 function esc(s){
   return String(s??'').replace(/[&<>"']/g,c=>({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
   }[c]));
 }
 
@@ -240,6 +263,7 @@ function render(){
   document.getElementById('completed').textContent=tasks.filter(t=>t.done).length;
 
   let list=[...tasks];
+
   if(current==='Pendientes')list=list.filter(t=>!t.done);
   if(current==='Completadas')list=list.filter(t=>t.done);
   if(current==='Calendario')list.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
@@ -250,6 +274,7 @@ function render(){
     current==='Completadas'?'Actividades completadas':'Mis actividades';
 
   const container=document.getElementById('tasks');
+
   if(!list.length){
     container.innerHTML='<div class="empty">No hay actividades para mostrar.</div>';
     return;
@@ -258,14 +283,18 @@ function render(){
   if(current==='Calendario'){
     let html='';
     let last='';
+
     list.forEach(t=>{
       const day=t.date||'Sin fecha';
+
       if(day!==last){
         html+='<div class="calendar-date">'+esc(day)+'</div>';
         last=day;
       }
+
       html+=taskHTML(t);
     });
+
     container.innerHTML=html;
   }else{
     container.innerHTML=list.map(taskHTML).join('');
@@ -288,46 +317,95 @@ function taskHTML(t){
   </div>`;
 }
 
+/* EXPORTAR UNA SOLA ACTIVIDAD */
+
 function exportCSV(){
   if(!tasks.length){
     alert('No tienes actividades para exportar.');
     return;
   }
+
+  const options=tasks.map((t,i)=>
+    `${i+1}. ${t.title} (${t.course||'Sin curso'})`
+  ).join('\n');
+
+  const selection=prompt(
+    'Escribe el número de la actividad que deseas exportar:\n\n'+options
+  );
+
+  if(selection===null)return;
+
+  const number=Number(selection);
+
+  if(!Number.isInteger(number)||number<1||number>tasks.length){
+    alert('Selecciona un número válido.');
+    return;
+  }
+
+  const t=tasks[number-1];
   const headers=['title','course','date','priority','description','done'];
-  const rows=[headers,...tasks.map(t=>headers.map(h=>t[h]??''))];
-  const csv='\uFEFF'+rows.map(row=>
-    row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')
+  const row=headers.map(h=>t[h]??'');
+
+  const csv='\uFEFF'+[headers,row].map(r=>
+    r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')
   ).join('\r\n');
 
-  downloadFile(csv,'Edu-Planner-actividades.csv','text/csv;charset=utf-8;');
+  const safeName=(t.title||'actividad').replace(/[\\/:*?"<>|]/g,'-');
+
+  downloadFile(
+    csv,
+    'Edu-Planner-'+safeName+'.csv',
+    'text/csv;charset=utf-8;'
+  );
 }
 
 function downloadFile(content,name,type){
   const blob=new Blob([content],{type});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
+
   a.href=url;
   a.download=name;
   document.body.appendChild(a);
   a.click();
   a.remove();
+
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+
+/* LECTOR CSV */
 
 function parseCSV(text){
   const rows=[];
   let row=[],value='',quoted=false;
+
   for(let i=0;i<text.length;i++){
     const c=text[i];
-    if(c==='"'&&quoted&&text[i+1]==='"'){value+='"';i++;}
-    else if(c==='"'){quoted=!quoted;}
-    else if(c===','&&!quoted){row.push(value);value='';}
-    else if((c==='\n'||c==='\r')&&!quoted){
+
+    if(c==='"'&&quoted&&text[i+1]==='"'){
+      value+='"';
+      i++;
+    }else if(c==='"'){
+      quoted=!quoted;
+    }else if(c===','&&!quoted){
+      row.push(value);
+      value='';
+    }else if((c==='\n'||c==='\r')&&!quoted){
       if(c==='\r'&&text[i+1]==='\n')i++;
-      row.push(value);rows.push(row);row=[];value='';
-    }else{value+=c;}
+      row.push(value);
+      rows.push(row);
+      row=[];
+      value='';
+    }else{
+      value+=c;
+    }
   }
-  if(value.length||row.length){row.push(value);rows.push(row);}
+
+  if(value.length||row.length){
+    row.push(value);
+    rows.push(row);
+  }
+
   return rows;
 }
 
@@ -338,10 +416,17 @@ function norm(s){
 
 function cleanDate(value){
   value=String(value||'').trim();
+
   let m=value.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b/);
-  if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+
+  if(m){
+    return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  }
+
   m=value.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+
   if(m)return m[0];
+
   return '';
 }
 
@@ -354,6 +439,7 @@ function priorityValue(value){
 function importFile(event){
   const file=event.target.files[0];
   if(!file)return;
+
   const name=file.name.toLowerCase();
 
   if(name.endsWith('.docx')){
@@ -362,7 +448,9 @@ function importFile(event){
       event.target.value='';
       return;
     }
+
     const reader=new FileReader();
+
     reader.onload=async()=>{
       try{
         const result=await mammoth.convertToHtml({arrayBuffer:reader.result});
@@ -372,21 +460,26 @@ function importFile(event){
       }catch(error){
         alert('No se pudo leer el documento Word. Comprueba que sea un archivo .docx válido.');
       }
+
       event.target.value='';
     };
+
     reader.readAsArrayBuffer(file);
     return;
   }
 
   if(name.endsWith('.csv')){
     const reader=new FileReader();
+
     reader.onload=()=>{
       try{
         const rows=parseCSV(String(reader.result).replace(/^\uFEFF/,''));
+
         if(rows.length<2)throw new Error('El archivo CSV no contiene actividades.');
 
         const headers=rows[0].map(norm);
         const findHeader=names=>headers.findIndex(h=>names.includes(h));
+
         const ti=findHeader(['title','actividad','tarea','titulo']);
         const ci=findHeader(['course','curso','asignatura','materia']);
         const di=findHeader(['date','fecha','fecha de entrega','entrega']);
@@ -396,21 +489,26 @@ function importFile(event){
 
         if(ti<0)throw new Error('No encuentro una columna de actividad o título.');
 
-        const imported=rows.slice(1).filter(r=>r.some(v=>String(v).trim())).map(r=>({
-          title:r[ti]||'',
-          course:ci>=0?r[ci]||'':'',
-          date:di>=0?cleanDate(r[di]):'',
-          priority:pi>=0?priorityValue(r[pi]):'Normal',
-          description:xi>=0?r[xi]||'':'',
-          done:donei>=0?/^(true|si|sí|1)$/i.test(r[donei]):false
-        })).filter(t=>t.title.trim());
+        const imported=rows.slice(1)
+          .filter(r=>r.some(v=>String(v).trim()))
+          .map(r=>({
+            title:r[ti]||'',
+            course:ci>=0?r[ci]||'':'',
+            date:di>=0?cleanDate(r[di]):'',
+            priority:pi>=0?priorityValue(r[pi]):'Normal',
+            description:xi>=0?r[xi]||'':'',
+            done:donei>=0?/^(true|si|sí|1)$/i.test(r[donei]):false
+          }))
+          .filter(t=>t.title.trim());
 
         openPreview(imported);
       }catch(error){
         alert(error.message);
       }
+
       event.target.value='';
     };
+
     reader.readAsText(file,'UTF-8');
     return;
   }
@@ -418,6 +516,8 @@ function importFile(event){
   alert('Selecciona un documento Word .docx o un archivo CSV.');
   event.target.value='';
 }
+
+/* IMPORTAR DOCUMENTOS WORD */
 
 function parseWordDocument(doc){
   const activities=[];
@@ -434,11 +534,14 @@ function parseWordDocument(doc){
   function makeItem(title,course='',date='',priority='Normal',description=''){
     title=String(title||'').trim();
     if(!title)return;
+
     const key=norm(title)+'|'+norm(course);
     if(used.has(key))return;
     used.add(key);
+
     activities.push({
-      title,course:course.trim(),
+      title,
+      course:String(course||'').trim(),
       date:cleanDate(date),
       priority:priorityValue(priority),
       description:String(description||'').trim(),
@@ -456,7 +559,9 @@ function parseWordDocument(doc){
     lines.forEach(part=>{
       const m=part.match(/^([^:：]+)\s*[:：]\s*(.+)$/);
       if(!m)return;
-      const key=norm(m[1]),value=m[2].trim();
+
+      const key=norm(m[1]);
+      const value=m[2].trim();
 
       if(aliases.title.includes(key))item.title=value;
       else if(aliases.course.includes(key))item.course=value;
@@ -466,27 +571,35 @@ function parseWordDocument(doc){
     });
 
     const dateMatch=text.match(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/);
+
     if(!item.date&&dateMatch)item.date=cleanDate(dateMatch[0]);
 
     if(!item.title){
       item.title=text
         .replace(/^\s*(?:[-•*▪]|\d+[.)])\s*/,'')
-        .replace(/\s*\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/g,'')
+        .replace(/\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}\b/g,'')
         .trim();
-      if(/^(curso|fecha|prioridad|descripcion)\s*:/i.test(item.title))return null;
+
+      if(/^(curso|fecha|prioridad|descripcion)\s*:/i.test(item.title)){
+        return null;
+      }
     }
+
     if(/prioridad\s*:\s*alta/i.test(text))item.priority='Alta';
     if(/prioridad\s*:\s*baja/i.test(text))item.priority='Baja';
+
     return item.title?item:null;
   }
 
-  // Tablas con encabezados y tablas sin encabezados
+  /* Tablas de Word */
+
   doc.querySelectorAll('table').forEach(table=>{
     const rows=[...table.querySelectorAll('tr')];
     if(!rows.length)return;
 
     const first=[...rows[0].querySelectorAll('th,td')].map(c=>norm(c.textContent));
     const columns={};
+
     Object.keys(aliases).forEach(field=>{
       columns[field]=first.findIndex(h=>aliases[field].includes(h));
     });
@@ -504,14 +617,20 @@ function parseWordDocument(doc){
       }else{
         const combined=cells.join(' | ');
         const item=fromText(combined);
-        if(item)makeItem(item.title,item.course,item.date,item.priority,item.description);
-        else if(cells[0])makeItem(cells[0],cells[1]||'',cells[2]||'',cells[3]||'Normal',cells.slice(4).join(' '));
+
+        if(item){
+          makeItem(item.title,item.course,item.date,item.priority,item.description);
+        }else if(cells[0]){
+          makeItem(cells[0],cells[1]||'',cells[2]||'',cells[3]||'Normal',cells.slice(4).join(' '));
+        }
       }
     });
   });
 
-  // Párrafos y listas con campos escritos como etiquetas
+  /* Párrafos y listas */
+
   let group={};
+
   function saveGroup(){
     if(group.title){
       makeItem(group.title,group.course,group.date,group.priority,group.description);
@@ -520,21 +639,31 @@ function parseWordDocument(doc){
   }
 
   const elements=[...doc.body.querySelectorAll('p,li,h1,h2,h3,h4')];
+
   elements.forEach(el=>{
     if(el.closest('table'))return;
+
     const text=el.textContent.replace(/\s+/g,' ').trim();
     if(!text)return;
 
     const m=text.match(/^([^:：]+)\s*[:：]\s*(.*)$/);
+
     if(m){
-      const key=norm(m[1]),value=m[2].trim();
+      const key=norm(m[1]);
+      const value=m[2].trim();
+
       if(aliases.title.includes(key)){
         saveGroup();
         group.title=value;
-      }else if(aliases.course.includes(key))group.course=value;
-      else if(aliases.date.includes(key))group.date=cleanDate(value);
-      else if(aliases.priority.includes(key))group.priority=priorityValue(value);
-      else if(aliases.description.includes(key))group.description=value;
+      }else if(aliases.course.includes(key)){
+        group.course=value;
+      }else if(aliases.date.includes(key)){
+        group.date=cleanDate(value);
+      }else if(aliases.priority.includes(key)){
+        group.priority=priorityValue(value);
+      }else if(aliases.description.includes(key)){
+        group.description=value;
+      }
       return;
     }
 
@@ -553,13 +682,16 @@ function parseWordDocument(doc){
       }
     }
   });
-  saveGroup();
 
+  saveGroup();
   return activities;
 }
 
+/* VISTA PREVIA DE IMPORTACIÓN */
+
 function openPreview(items){
   pendingImport=items;
+
   if(!pendingImport.length){
     alert('No se encontraron actividades. Prueba con una tabla que tenga una columna Actividad o Tarea, o con una lista de tareas.');
     return;
@@ -576,16 +708,20 @@ function renderPreview(){
   container.innerHTML=pendingImport.map((t,i)=>`
     <div class="preview-card">
       <h3>Actividad ${i+1}</h3>
+
       <div class="preview-grid">
         <label class="wide">Nombre de la actividad
           <input value="${esc(t.title)}" oninput="updatePreview(${i},'title',this.value)">
         </label>
+
         <label>Curso
           <input value="${esc(t.course)}" placeholder="Ej. Matemática" oninput="updatePreview(${i},'course',this.value)">
         </label>
+
         <label>Fecha
           <input type="date" value="${esc(t.date)}" oninput="updatePreview(${i},'date',this.value)">
         </label>
+
         <label>Prioridad
           <select onchange="updatePreview(${i},'priority',this.value)">
             <option ${t.priority==='Normal'?'selected':''}>Normal</option>
@@ -593,10 +729,12 @@ function renderPreview(){
             <option ${t.priority==='Baja'?'selected':''}>Baja</option>
           </select>
         </label>
+
         <label class="wide">Descripción
           <input value="${esc(t.description)}" oninput="updatePreview(${i},'description',this.value)">
         </label>
       </div>
+
       <div class="preview-actions">
         <button class="danger" onclick="removePreview(${i})">Quitar actividad</button>
       </div>
@@ -605,7 +743,9 @@ function renderPreview(){
 }
 
 function updatePreview(index,field,value){
-  if(pendingImport[index])pendingImport[index][field]=value;
+  if(pendingImport[index]){
+    pendingImport[index][field]=value;
+  }
 }
 
 function removePreview(index){
@@ -621,6 +761,7 @@ function cancelImportPreview(){
 
 function saveImportPreview(){
   const valid=pendingImport.filter(t=>String(t.title||'').trim());
+
   if(!valid.length){
     alert('No hay actividades con título para guardar.');
     return;
@@ -629,7 +770,7 @@ function saveImportPreview(){
   const prepared=valid.map(t=>({
     id:Date.now()+Math.random(),
     title:t.title.trim(),
-    course:t.course.trim()||'Sin curso',
+    course:(t.course||'').trim()||'Sin curso',
     date:t.date||'',
     priority:t.priority||'Normal',
     description:t.description||'',
@@ -638,12 +779,16 @@ function saveImportPreview(){
 
   tasks=[...tasks,...prepared];
   pendingImport=[];
+
   document.getElementById('previewPanel').hidden=true;
   document.getElementById('fileInput').value='';
+
   current='Actividades';
   document.getElementById('heading').textContent='Actividades';
+
   document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('.menu button')[1].classList.add('active');
+
   save();
   alert('¡Se importaron '+prepared.length+' actividades correctamente!');
 }
